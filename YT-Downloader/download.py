@@ -65,9 +65,15 @@ def download_video(url: str, output_dir: Path, audio_only: bool = False, quality
             }],
         })
     else:
-        # Default to 1080p @ 60fps (or best <=1080p available) merged into mp4
+        if quality in ["720p", "720p60", "720"]:
+            fmt = "bestvideo[height<=720][fps>=50][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=720][fps>=50]+bestaudio/bestvideo[height<=720]+bestaudio/best[height<=720]/best"
+        elif quality in ["4k", "2160p"]:
+            fmt = "bestvideo[height<=2160][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=2160]+bestaudio/best"
+        else:
+            # Default to 1080p @ 60fps (or best <=1080p available) merged into mp4
+            fmt = "bestvideo[height<=1080][fps>=50][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=1080][fps>=50]+bestaudio/bestvideo[height<=1080]+bestaudio/best[height<=1080]/best"
         ydl_opts.update({
-            "format": "bestvideo[height<=1080][fps>=50][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=1080][fps>=50]+bestaudio/bestvideo[height<=1080]+bestaudio/best[height<=1080]/best",
+            "format": fmt,
             "merge_output_format": "mp4",
         })
 
@@ -90,6 +96,7 @@ def main():
     parser.add_argument("url", nargs="?", help="URL of the video or playlist to download")
     parser.add_argument("-f", "--file", help="Path to text file containing URLs (one per line)")
     parser.add_argument("-a", "--audio", action="store_true", help="Download audio only (MP3 format)")
+    parser.add_argument("-q", "--quality", default="best", help="Target quality (e.g. 720p, 1080p, 4k)")
     parser.add_argument("-o", "--output", help="Custom output directory (default: video-list)")
 
     args = parser.parse_args()
@@ -105,9 +112,9 @@ def main():
             urls = [line.strip() for line in f if line.strip() and not line.strip().startswith("#")]
         print(f"[+] Loaded {len(urls)} URL(s) from {args.file}")
         for url in urls:
-            download_video(url, target_dir, audio_only=args.audio)
+            download_video(url, target_dir, audio_only=args.audio, quality=args.quality)
     elif args.url:
-        download_video(args.url, target_dir, audio_only=args.audio)
+        download_video(args.url, target_dir, audio_only=args.audio, quality=args.quality)
     else:
         # Interactive prompt mode
         print("==================================================")

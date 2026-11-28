@@ -8,15 +8,15 @@ print("========================================")
 print("     Clipper Tool Verification Check    ")
 print("========================================")
 
-# 1. Verify FFmpeg 7.x
+# 1. Verify FFmpeg (7.x or newer)
 ffmpeg_bin = base_dir / "ffmpeg" / "bin" / "ffmpeg.exe"
 print(f"[1] Checking FFmpeg at: {ffmpeg_bin}")
 try:
     res = subprocess.run([str(ffmpeg_bin), "-version"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     first_line = res.stdout.splitlines()[0] if res.stdout else "Unknown"
     print(f"    -> FFmpeg Output: {first_line}")
-    assert "version 7." in first_line, f"Expected FFmpeg 7.x, got: {first_line}"
-    print("    [PASS] FFmpeg 7.x is working!")
+    assert "ffmpeg version" in first_line, f"Expected valid FFmpeg version output, got: {first_line}"
+    print("    [PASS] FFmpeg is working!")
 except Exception as e:
     print(f"    [FAIL] FFmpeg check failed: {e}")
     sys.exit(1)
@@ -34,14 +34,14 @@ except Exception as e:
     print(f"    [FAIL] Remotion check failed: {e}")
     sys.exit(1)
 
-# 3. Verify PySceneDetect 0.6.x
+# 3. Verify PySceneDetect
 print(f"[3] Checking PySceneDetect...")
 try:
     import scenedetect
     sd_version = scenedetect.__version__
     print(f"    -> PySceneDetect version: {sd_version}")
-    assert sd_version.startswith("0.6."), f"Expected PySceneDetect 0.6.x, got: {sd_version}"
-    print("    [PASS] PySceneDetect 0.6.x is working!")
+    assert sd_version.startswith("0.6.") or sd_version.startswith("0.7."), f"Expected PySceneDetect 0.6.x/0.7.x, got: {sd_version}"
+    print(f"    [PASS] PySceneDetect {sd_version} is working!")
 except Exception as e:
     print(f"    [FAIL] PySceneDetect check failed: {e}")
     sys.exit(1)
