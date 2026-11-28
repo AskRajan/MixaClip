@@ -31,7 +31,7 @@ def get_next_project_dir(output_base: Path = DEFAULT_OUTPUT_BASE) -> Path:
     next_dir.mkdir(parents=True, exist_ok=True)
     return next_dir
 
-def export_clips(moments_file: Path, project_dir: Path = None, width=720, height=1280, fps=30, template=1):
+def export_clips(moments_file: Path, project_dir: Path = None, width=None, height=None, fps=None, template=1, source_video: Path = None):
     ffmpeg_bin = find_ffmpeg()
     if not ffmpeg_bin:
         raise RuntimeError("FFmpeg binary not found. Please install FFmpeg or place in bin/ffmpeg/bin/.")
@@ -42,6 +42,43 @@ def export_clips(moments_file: Path, project_dir: Path = None, width=720, height
     if project_dir is None:
         project_dir = get_next_project_dir()
     project_dir.mkdir(parents=True, exist_ok=True)
+
+    # Auto-detect source video quality if width, height, or fps not explicitly provided
+    detected_w, detected_h, detected_fps = None, None, None
+    try:
+        from mixaclip.utils.video_info import probe_video, get_matching_vertical_profile
+        candidate_video = source_video
+
+        # Check latest_video_info.json in storage/downloads or cache
+        if not candidate_video:
+            latest_info_path = ROOT_DIR / "storage" / "downloads" / "latest_video_info.json"
+            if latest_info_path.exists():
+                with open(latest_info_path, "r", encoding="utf-8") as vf:
+                    meta = json.load(vf)
+                    detected_w = meta.get("export_width")
+                    detected_h = meta.get("export_height")
+                    detected_fps = meta.get("export_fps")
+                    print(f"[*] Auto-detected export settings from source metadata: {detected_w}x{detected_h} @ {detected_fps}fps")
+
+        # Check most recent mp4 in storage/downloads if not found
+        if (detected_w is None or detected_h is None or detected_fps is None) and not candidate_video:
+            dl_dir = ROOT_DIR / "storage" / "downloads"
+            mp4s = sorted(dl_dir.glob("*.mp4"), key=lambda p: p.stat().st_mtime, reverse=True)
+            if mp4s:
+                candidate_video = mp4s[0]
+
+        # Probe candidate video directly
+        if (detected_w is None or detected_h is None or detected_fps is None) and candidate_video and Path(candidate_video).exists():
+            vinfo = probe_video(Path(candidate_video))
+            detected_w, detected_h, detected_fps = get_matching_vertical_profile(vinfo["width"], vinfo["height"], vinfo["fps"])
+            print(f"[*] Probed source video ({candidate_video}): {vinfo['width']}x{vinfo['height']} @ {vinfo['fps']}fps -> Exporting at matching {detected_w}x{detected_h} @ {detected_fps}fps")
+    except Exception as e:
+        print(f"[!] Info auto-detection note: {e}")
+
+    # Fallback to defaults only if neither specified nor detected
+    width = width if width is not None else (detected_w if detected_w is not None else 720)
+    height = height if height is not None else (detected_h if detected_h is not None else 1280)
+    fps = fps if fps is not None else (detected_fps if detected_fps is not None else 30)
 
     print("================================================================")
     print("       MIXA-CLIP ULTRA-FAST DIRECT FFMPEG PIPELINE              ")

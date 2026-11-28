@@ -27,8 +27,8 @@ Each run increments the project folder automatically.
 
 1. **Step 1: Receive Video URL & Quality Selection (Download Gate):**
    - Input: Video URL provided by the user.
-   - Quality: 720p @ 30fps (Recommended for low-end / fast export) or 1080p @ 60fps.
-   - Download into `storage/downloads/` via `python -m mixaclip run "<URL>" --quality 720p30`.
+   - Quality: `auto` (Default: automatically detects and uses source quality, e.g. 1080p @ 60fps), or manual override (720p30, 1080p60).
+   - Download into `storage/downloads/` via `python -m mixaclip run "<URL>" --quality auto`.
 
 2. **Step 2: Language & Template Selection:**
    - Language: Roman Hinglish or English.
@@ -43,4 +43,4 @@ Each run increments the project folder automatically.
 
 5. **Step 5: Ultra-Fast Direct FFmpeg Export:**
    - Run: `python -m mixaclip export --moments "storage/cache/<Project_Name>/moments.json"`
-   - Automatically outputs all clips into `storage/output/Project_X/` at ~8 to 10 seconds per clip.
+   - Automatically detects downloaded video resolution/fps (e.g. 1080p 60fps) and outputs matching 9:16 vertical shorts into `storage/output/Project_X/` at ~8 to 10 seconds per clip.

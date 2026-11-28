@@ -23,12 +23,15 @@ def find_ytdlp() -> str:
         return system_ytdlp
     return sys.executable + " -m yt_dlp"
 
-def download_video(url: str, output_dir: Path = DOWNLOADS_DIR, quality: str = "720p30") -> Path:
+def download_video(url: str, output_dir: Path = DOWNLOADS_DIR, quality: str = "auto") -> Path:
+    import json
     output_dir.mkdir(parents=True, exist_ok=True)
     ytdlp = find_ytdlp()
 
     # Format string based on requested quality
-    if quality == "1080p60":
+    if quality in ["auto", "best"]:
+        fmt = "bestvideo+bestaudio/best"
+    elif quality == "1080p60":
         fmt = "bestvideo[height<=1080][fps>=50]+bestaudio/best[height<=1080]"
     elif quality == "1080p":
         fmt = "bestvideo[height<=1080]+bestaudio/best[height<=1080]"
@@ -49,8 +52,27 @@ def download_video(url: str, output_dir: Path = DOWNLOADS_DIR, quality: str = "7
     print(f"Downloading {url} to {output_dir} (Quality: {quality})...")
     subprocess.check_call(cmd)
     
-    # Return downloaded mp4 files
+    # Return downloaded mp4 files and save metadata
     mp4s = sorted(output_dir.glob("*.mp4"), key=lambda p: p.stat().st_mtime, reverse=True)
     if mp4s:
-        return mp4s[0]
+        latest = mp4s[0]
+        try:
+            from mixaclip.utils.video_info import probe_video, get_matching_vertical_profile
+            info = probe_video(latest)
+            vw, vh, vfps = get_matching_vertical_profile(info["width"], info["height"], info["fps"])
+            meta = {
+                "source_file": str(latest),
+                "source_width": info["width"],
+                "source_height": info["height"],
+                "source_fps": info["fps"],
+                "export_width": vw,
+                "export_height": vh,
+                "export_fps": vfps
+            }
+            with open(output_dir / "latest_video_info.json", "w", encoding="utf-8") as f:
+                json.dump(meta, f, indent=2)
+            print(f"[*] Detected video quality: {info['width']}x{info['height']} @ {info['fps']}fps -> Auto export set to: {vw}x{vh} @ {vfps}fps")
+        except Exception as e:
+            print(f"[!] Warning: Could not write video info: {e}")
+        return latest
     return output_dir
