@@ -98,6 +98,8 @@ def export_clips(moments_file: Path, project_dir: Path = None, width=None, heigh
 
     for idx, m in enumerate(moments, start=1):
         hook = m.get("hook_heading", f"MOMENT {idx}")
+        start_time = m.get("start_time", 0.0)
+        duration = m.get("duration_seconds", 28.0)
         face_in = CLIPS_DIR / f"clip{idx}_face.mp4"
         game_in = CLIPS_DIR / f"clip{idx}_game.mp4"
 
@@ -106,28 +108,57 @@ def export_clips(moments_file: Path, project_dir: Path = None, width=None, heigh
 
         generate_split_screen_ass(m, ass_file, width=width, height=height)
 
-        filtergraph = get_split_screen_filtergraph(
-            width=width,
-            height=height,
-            face_h=face_h,
-            game_h=game_h,
-            ass_filename=ass_file.name
-        )
-
-        cmd = [
-            ffmpeg_bin, "-y",
-            "-i", str(face_in),
-            "-i", str(game_in),
-            "-filter_complex", filtergraph,
-            "-map", "[outv]",
-            "-map", "1:a?",
-            "-c:v", "libx264",
-            "-preset", "ultrafast",
-            "-crf", "20",
-            "-r", str(fps),
-            "-c:a", "aac", "-b:a", "192k",
-            str(out_file)
-        ]
+        if face_in.exists() and game_in.exists():
+            filtergraph = get_split_screen_filtergraph(
+                width=width,
+                height=height,
+                face_h=face_h,
+                game_h=game_h,
+                ass_filename=ass_file.name
+            )
+            cmd = [
+                ffmpeg_bin, "-y",
+                "-i", str(face_in),
+                "-i", str(game_in),
+                "-filter_complex", filtergraph,
+                "-map", "[outv]",
+                "-map", "1:a?",
+                "-c:v", "libx264",
+                "-preset", "ultrafast",
+                "-crf", "20",
+                "-r", str(fps),
+                "-c:a", "aac", "-b:a", "192k",
+                str(out_file)
+            ]
+        elif candidate_video and Path(candidate_video).exists():
+            from mixaclip.utils.aspect_ratio import get_proportional_filter
+            face_filter = f"crop=367:225:1524:126,{get_proportional_filter(width, face_h)}"
+            game_filter = get_proportional_filter(width, game_h)
+            filtergraph = (
+                f"[0:v]split=2[vface][vgame];"
+                f"[vface]{face_filter}[face];"
+                f"[vgame]{game_filter}[game];"
+                f"[face][game]vstack=inputs=2[stacked];"
+                f"[stacked]ass={ass_file.name}[outv]"
+            )
+            cmd = [
+                ffmpeg_bin, "-y",
+                "-ss", str(start_time),
+                "-t", str(duration),
+                "-i", str(candidate_video),
+                "-filter_complex", filtergraph,
+                "-map", "[outv]",
+                "-map", "0:a?",
+                "-c:v", "libx264",
+                "-preset", "ultrafast",
+                "-crf", "20",
+                "-r", str(fps),
+                "-c:a", "aac", "-b:a", "192k",
+                str(out_file)
+            ]
+        else:
+            print(f"[!] Error on clip #{idx}: Neither clips in {CLIPS_DIR} nor source video found!")
+            continue
 
         t0 = time.time()
         res = subprocess.run(cmd, cwd=str(temp_ass_dir), stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
