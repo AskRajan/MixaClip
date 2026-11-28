@@ -1,53 +1,89 @@
-# Python Virtual Environments & Cache
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
-env/
-venv/
-.venv/
-ENV/
-*.egg-info/
-build/
-dist/
-.pytest_cache/
+# ==============================================================================
+# MixaClip .gitignore
+# Ensures all local user drafts, streams, clips, and AI models remain private
+# and ONLY core code, tests, templates, and agent definitions are tracked.
+# ==============================================================================
 
-# Binaries & Tool Executables (GitHub 100MB file limit)
-*.exe
-bin/
+# 1. Local Storage, Media & Drafts (Strictly Ignored)
+storage/downloads/*
+storage/cache/*
+storage/output/*
+storage/drafts/*
+storage/temp/*
+storage/clips/*
+!storage/downloads/.gitkeep
+!storage/cache/.gitkeep
+!storage/output/.gitkeep
 
-# AI Models (Whisper weights exceed 100MB)
-*.bin
-storage/cache/models/
+# Legacy & Alternative local output/clip folders
+Output/
+output/
+drafts/
+temp/
+tmp/
+.temp_ass/
+clipper-tool/public/clips/*
+!clipper-tool/public/clips/.gitkeep
+YT-Downloader/
 
-# Media Files & Storage (Local work only - Never commit large media to Git)
+# 2. All Video, Audio & Stream Media Files
 *.mp4
 *.mkv
 *.webm
 *.avi
 *.mov
 *.flv
+*.ts
+*.m4v
 *.mp3
 *.wav
 *.m4a
 *.aac
-storage/downloads/*
-storage/cache/*
-storage/output/*
-!storage/downloads/.gitkeep
-!storage/cache/.gitkeep
-!storage/output/.gitkeep
-.temp_ass/
+*.ogg
+*.opus
 
-# OS & Editor Files
+# 3. Local Subtitle & Moment Drafts (Generated per project)
+*.ass
+*.srt
+*.vtt
+latest_video_info.json
+moments_draft*.json
+
+# 4. Large Binaries & AI Model Weights
+*.exe
+*.dll
+*.bin
+bin/
+models/
+storage/cache/models/
+.cache/
+huggingface/
+
+# 5. Python Virtual Environments & Build Artifacts
+venv/
+.venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# 6. IDEs & OS Metadata
 .vscode/
 .idea/
 *.swp
 *.swo
 .DS_Store
 Thumbs.db
+desktop.ini
 
-# Environment Secrets
+# 7. Environment Secrets & API Keys
 .env
-.env.local
+.env.*
+!.env.example
