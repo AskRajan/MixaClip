@@ -58,16 +58,19 @@ def export_clips(moments_file: Path, project_dir: Path = None, width=None, heigh
                     detected_w = meta.get("export_width")
                     detected_h = meta.get("export_height")
                     detected_fps = meta.get("export_fps")
+                    src_f = meta.get("source_file")
+                    if src_f and Path(src_f).exists():
+                        candidate_video = Path(src_f)
                     print(f"[*] Auto-detected export settings from source metadata: {detected_w}x{detected_h} @ {detected_fps}fps")
 
-        # Check most recent mp4 in storage/downloads if not found
-        if (detected_w is None or detected_h is None or detected_fps is None) and not candidate_video:
+        # Always check most recent mp4 in storage/downloads if candidate_video still None
+        if not candidate_video:
             dl_dir = ROOT_DIR / "storage" / "downloads"
             mp4s = sorted(dl_dir.glob("*.mp4"), key=lambda p: p.stat().st_mtime, reverse=True)
             if mp4s:
                 candidate_video = mp4s[0]
 
-        # Probe candidate video directly
+        # Probe candidate video directly if dimensions not detected yet
         if (detected_w is None or detected_h is None or detected_fps is None) and candidate_video and Path(candidate_video).exists():
             vinfo = probe_video(Path(candidate_video))
             detected_w, detected_h, detected_fps = get_matching_vertical_profile(vinfo["width"], vinfo["height"], vinfo["fps"])
